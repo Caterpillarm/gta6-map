@@ -16,9 +16,18 @@
     </div>
   </div>
   <script>
+    window.addEventListener('error', function (e) {
+      var m = document.getElementById('boot-msg');
+      if (!m) return;
+      var what = e.target && e.target.src ? '脚本没加载下来：' + e.target.src.split('/').pop()
+        : '脚本运行出错：' + (e.message || '未知错误');
+      m.innerHTML = what + '<br>请刷新重试；还不行就把这行字截图发我。';
+    }, true);
     setTimeout(function () {
       var m = document.getElementById('boot-msg');
-      if (m) m.innerHTML = '加载有点慢，可能是网络问题。<br>请刷新页面重试，或换个网络再打开。';
+      if (m && m.textContent.indexOf('正在加载') === 0) {
+        m.innerHTML = '加载有点慢，可能是网络问题。<br>请刷新页面重试，或换个网络再打开。';
+      }
     }, 12000);
   </script>
   <noscript><p style="color:#f6ecff;background:#12071f;padding:24px;text-align:center">需要启用 JavaScript 才能使用这张互动地图。</p></noscript>
