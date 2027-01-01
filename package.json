@@ -1,0 +1,33 @@
+{
+  "name": "gta6-map",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "列奥尼达全收集互动地图 — 非官方粉丝项目（Vue 3 + Naive UI + Leaflet，无需登录）",
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc --noEmit && vite build && node scripts/sync-dist.mjs",
+    "preview": "vite preview",
+    "typecheck": "vue-tsc --noEmit",
+    "sync-data": "node scripts/sync-data.mjs",
+    "validate-data": "node scripts/validate-data.mjs",
+    "test": "node tests/data.test.mjs && node scripts/validate-data.mjs"
+  },
+  "dependencies": {
+    "@lucide/vue": "^1.98.0",
+    "leaflet": "^1.9.4",
+    "motion-v": "^2.15.0",
+    "naive-ui": "^2.45.3",
+    "pinia": "^4.1.1",
+    "vue": "^3.5.49",
+    "vue-router": "^5.7.7"
+  },
+  "devDependencies": {
+    "@types/leaflet": "^1.9.12",
+    "@vitejs/plugin-vue": "^6.0.0",
+    "playwright-core": "^1.57.0",
+    "typescript": "^5.9.0",
+    "vite": "^8.4.6",
+    "vue-tsc": "^3.1.0"
+  }
+}

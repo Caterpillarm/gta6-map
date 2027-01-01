@@ -1,0 +1,70 @@
+/* Vice City 霓虹落日主题：粉 / 橙 / 青 / 紫，自绘视觉，无官方素材 */
+:root {
+  --bg: #12071f;
+  --bg2: #1d0b33;
+  --panel: rgba(29, 11, 51, .92);
+  --pink: #ff2e88;
+  --orange: #ff8a3d;
+  --cyan: #22d3ee;
+  --purple: #8b5cf6;
+  --yellow: #ffd60a;
+  --text: #f6ecff;
+  --muted: #cdb8e8;
+  --line: rgba(255, 46, 136, .28);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-t: env(safe-area-inset-top, 0px);
+}
+* { box-sizing: border-box; }
+html, body, #app { height: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font-family: "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  overflow-x: hidden;
+}
+a { color: var(--cyan); text-decoration: none; }
+button { font-family: inherit; }
+.chrome-text {
+  background: linear-gradient(180deg, #fff 0%, #ffe3f1 30%, #ff2e88 52%, #ffd6ec 58%, #22d3ee 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 2px 14px rgba(255, 46, 136, .45));
+}
+.neon-card {
+  background: linear-gradient(160deg, rgba(255,255,255,.07), rgba(255,255,255,.02));
+  border: 1px solid var(--line); border-radius: 18px;
+  box-shadow: 0 10px 34px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.08);
+}
+.touch-btn { min-height: 44px; min-width: 44px; }
+/* Leaflet */
+.leaflet-container { background: #0b2a3a; font-family: inherit; outline: none; }
+.leaflet-container.tile-night { background: #071426; }
+.tile-contrast .leaflet-tile-pane { filter: contrast(1.35) saturate(1.25); }
+.point-label {
+  background: rgba(18,7,31,.82); color: #fff; border: 1px solid rgba(255,255,255,.25);
+  border-radius: 8px; font-size: 11px; padding: 1px 6px; box-shadow: none; white-space: nowrap;
+}
+.point-label::before { display: none; }
+.selected-pin {
+  width: 34px; height: 34px; border-radius: 50% 50% 50% 4px; transform: rotate(-45deg);
+  background: linear-gradient(135deg, var(--pink), var(--orange));
+  border: 2px solid #fff; box-shadow: 0 0 0 6px rgba(255,46,136,.35), 0 8px 22px rgba(0,0,0,.5);
+  animation: pin-bounce 1s ease-in-out infinite alternate;
+}
+@keyframes pin-bounce { from { margin-top: 0; } to { margin-top: -8px; } }
+.cluster-pin {
+  display: flex; align-items: center; justify-content: center; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ff8ac2, #ff2e88 60%, #b3125f);
+  color: #fff; font-weight: 800; border: 2px solid rgba(255,255,255,.85);
+  box-shadow: 0 4px 16px rgba(255,46,136,.55); font-size: 13px;
+}
+.custom-pin {
+  width: 26px; height: 26px; border-radius: 50% 50% 50% 4px; transform: rotate(-45deg);
+  background: var(--yellow); border: 2px solid #fff; box-shadow: 0 4px 14px rgba(0,0,0,.45);
+}
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: rgba(255,46,136,.45); border-radius: 99px; }
+::-webkit-scrollbar-track { background: transparent; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001s !important; transition-duration: .001s !important; }
+  .selected-pin { animation: none; }
+}
