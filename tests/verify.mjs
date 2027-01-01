@@ -54,6 +54,10 @@ const browser = await chromium.launch({ executablePath: EXE, args: ['--no-sandbo
   await page.screenshot({ path: shot('map-desktop') });
   const countText = await page.locator('[data-testid="visible-count"]').innerText();
   check('地图点位渲染/聚合', /当前视图 [\d,]+ 点/.test(countText), countText);
+  const presetOn = await page.locator('.preset-bar button.on').innerText().catch(() => '');
+  check('默认预设只看收藏', presetOn.includes('只看收藏'), presetOn);
+  const defaultCount = Number((countText.match(/当前视图 ([\d,]+) 点/) || [])[1]?.replace(/,/g, '') || 0);
+  check('默认视图不是全部点位糊脸', defaultCount > 0 && defaultCount < 11253, `default=${defaultCount}`);
 
   // 筛选：清除全部 -> 只开火烈鸟
   await page.getByRole('button', { name: /清除/ }).first().click();
@@ -72,7 +76,15 @@ const browser = await chromium.launch({ executablePath: EXE, args: ['--no-sandbo
   await page.waitForSelector('.detail h3', { timeout: 10000 });
   const detailTitle = await page.locator('.detail h3').innerText();
   check('搜索定位打开详情', detailTitle.length > 0, detailTitle);
-  await page.waitForTimeout(1200);
+  await page.waitForTimeout(1600);
+  const detailText = await page.locator('.detail').innerText();
+  check('详情中文玩法说明', detailText.includes('这是什么') && detailText.includes('到那儿干什么') && detailText.includes('要什么工具'));
+  await page.waitForFunction(() => [...document.querySelectorAll('.detail .point-art img')].filter((i) => i.complete && i.naturalWidth > 0).length >= 4, null, { timeout: 20000 }).catch(() => {});
+  const artImgs = await page.locator('.detail .point-art img').count();
+  const artLoaded = await page.evaluate(() => [...document.querySelectorAll('.detail .point-art img')].filter((i) => i.complete && i.naturalWidth > 0).length);
+  check('详情位置实景图（瓦片裁切）', artImgs >= 4 && artLoaded >= 4, `imgs=${artImgs} loaded=${artLoaded}`);
+  check('详情附近未完成+下一最近', detailText.includes('附近未完成') && detailText.includes('下一最近'));
+  check('英文原文默认折叠', detailText.includes('查看英文原文') && !detailText.includes('开放数据说明（英文）'));
   await page.screenshot({ path: shot('detail-desktop') });
   await page.getByRole('button', { name: /标记完成/ }).click();
   await page.waitForTimeout(400);
@@ -169,7 +181,7 @@ const browser = await chromium.launch({ executablePath: EXE, args: ['--no-sandbo
 
   // 搜索 -> 详情 bottom sheet -> 返回关闭
   await page.locator('.bottom-nav button', { hasText: '搜索' }).click();
-  await page.locator('.mobile-search input').fill('flamingo');
+  await page.locator('.mobile-search input').fill('火烈鸟');
   await page.waitForSelector('.mobile-search .result', { timeout: 10000 });
   await page.locator('.mobile-search .result').first().click();
   await page.waitForSelector('.detail h3', { timeout: 10000 });

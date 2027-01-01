@@ -29,7 +29,19 @@
 合并规则：坐标统一到 1024 单位系（gtadb 的 gx/gy 按 `x=(gx+16384)/32, y=(16384-gy)/32` 换算）；补充数据集与主集同名且距离 <1.6 单位去重并补中文名/区域；未命名建筑不纳入（避免灌水）；商店按子类型拆到武装国度/服装/载具与服务大类。每个点位带 `s` 来源字段。`npm run validate-data` 校验总数勾稽、分类合法、坐标范围、重复 id。
 署名要求见 [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)，页面底图角标保留 CC BY 署名。
 
-说明文字为开放数据的英文说明（详情页已标注），中文简述由分类+区域生成；不含游民星空的中文攻略。
+说明文字为开放数据的英文说明；v2 起详情默认全中文：中文标题（无中文名时「分类 · 区域 · 第 N 个」）、
+每类中文玩法说明（这是什么/到那儿干什么/要什么工具）、英文说明经本地词典/模板翻译
+（8,372 条带说明点位中 98.9% 译出中文、31.4% 无残留英文词，专有名词除外），英文原文折叠在详情里。
+不含游民星空的中文攻略。
+
+## v2 更新（2027-01-01）
+
+- **全中文**：标题/搜索/筛选/清单/按钮全中文，英文原名降为副标题；防剧透开关可隐藏说明与原名
+- **有图片**：详情顶部「位置实景图」用 CC BY 底图瓦片按坐标裁切放大（带定位针、昼夜跟随、失败降级占位）；
+  首页大类卡片原创霓虹 SVG 场景图、区域卡片瓦片实景图
+- **好用**：默认只看收藏（收藏+收藏卡 3,745 点，不再一万个点糊脸），预设条一键切换全部/只看收藏/只看未完成；
+  标记带类别字形（鸟/卡/包…）；双击/长按分类只看该类；详情「下一最近」+附近未完成列表；
+  路线串联（加入路线按顺序刷）、私人备忘；清单可按区域分组；数据加载显示进度百分比
 
 ## 技术栈与结构
 
@@ -38,9 +50,9 @@ Vue 3 + Vite + TypeScript + Pinia + Vue Router（hash history）+ Naive UI + Lea
 ```
 app/index.html        入口
 src/views/            HomeView（首页）/ MapView（地图）
-src/components/       FilterPanel / SearchBox / DetailPanel / ChecklistPanel
+src/components/       FilterPanel / SearchBox / DetailPanel / ChecklistPanel / PointArt（瓦片位置图）/ GroupArt（大类场景图）
 src/stores/           data（点位加载与搜索）/ progress（本地持久化，带版本号）
-src/data/             categories.ts 分类/颜色/图标/区域单一配置源（新增分类只改这里）、types.ts
+src/data/             categories.ts 分类配置源、zh.ts 中文层（玩法说明/对照表/翻译词典）、types.ts
 src/styles/main.css   霓虹主题与 Leaflet 覆盖样式
 scripts/              sync-data（数据合并）/ validate-data（校验）/ sync-dist（产物同步到仓库根）
 tests/                data.test.mjs 数据断言、verify.mjs 真实浏览器验收（桌面/390/320/瓦片失败）

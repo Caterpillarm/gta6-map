@@ -5,7 +5,7 @@ import L from 'leaflet';
 import { NButton, NDrawer, NDrawerContent, NModal, NInput, NSelect, NSkeleton, useMessage, NPopconfirm } from 'naive-ui';
 import {
   ArrowLeft, SlidersHorizontal, Search, ListChecks, Wrench, Home, Plus, Minus, Sun, Moon, Contrast,
-  MapPinPlus, Ruler, Download, Upload, X, LocateFixed, Star,
+  MapPinPlus, Ruler, Download, Upload, X, LocateFixed, Star, Route, Trash2,
 } from '@lucide/vue';
 import FilterPanel from '@/components/FilterPanel.vue';
 import SearchBox from '@/components/SearchBox.vue';
@@ -14,6 +14,7 @@ import ChecklistPanel from '@/components/ChecklistPanel.vue';
 import { useDataStore } from '@/stores/data';
 import { useProgressStore } from '@/stores/progress';
 import { CATEGORIES, CATEGORY_MAP, FALLBACK_CATEGORY, REGIONS } from '@/data/categories';
+import { titleZh, areaZh, KIND_GLYPH } from '@/data/zh';
 import type { MapPoint, TileStyle } from '@/data/types';
 
 const route = useRoute();
@@ -61,6 +62,15 @@ const doneByKind = computed(() => {
   return m;
 });
 const favorites = computed(() => progress.state.favorites.map((id) => data.byId.get(id)).filter(Boolean) as MapPoint[]);
+const routePoints = computed(() => progress.state.route.map((id) => data.byId.get(id)).filter(Boolean) as MapPoint[]);
+const nearbyTodoList = computed(() => {
+  if (!selected.value) return [];
+  const c = selected.value;
+  return data.points
+    .filter((x) => x.id !== c.id && !progress.isDone(x.id))
+    .sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y))
+    .slice(0, 6);
+});
 
 // ---- 系统返回键逐层关闭覆盖层 ----
 const layerStack: { name: string; close: () => void }[] = [];
@@ -157,6 +167,23 @@ function redraw() {
           .on('click', () => map?.flyTo([-(c.y / c.n), c.x / c.n], Math.min(zoom + 2, 7)))
           .addTo(markerLayer);
       }
+    } else if (pts.length <= 700) {
+      // 字形标记：一眼分清类别（火烈鸟=鸟、收藏卡=卡…）
+      const showNames = progress.state.settings.showNames && zoom >= 5.5 && pts.length <= 160;
+      for (const p of pts) {
+        const cat = CATEGORY_MAP.get(p.k) || FALLBACK_CATEGORY;
+        const done = progress.isDone(p.id);
+        const size = zoom >= 5 ? 30 : 26;
+        const icon = L.divIcon({
+          className: '',
+          html: `<div class="glyph-pin${done ? ' done' : ''}" style="width:${size}px;height:${size}px;background:${cat.color}">${done ? '✓' : (KIND_GLYPH[p.k] || '点')}</div>`,
+          iconSize: [size, size], iconAnchor: [size / 2, size / 2],
+        });
+        const m = L.marker([-p.y, p.x], { icon });
+        if (showNames) m.bindTooltip(titleZh(p, data.seqById.get(p.id)), { permanent: true, direction: 'top', offset: [0, -14], className: 'point-label' });
+        m.on('click', () => openPoint(p, false));
+        m.addTo(markerLayer);
+      }
     } else {
       const showNames = progress.state.settings.showNames && zoom >= 5 && pts.length <= 260;
       for (const p of pts) {
@@ -166,7 +193,7 @@ function redraw() {
           renderer, radius: zoom >= 5 ? 7 : 5.5, color: '#ffffff', weight: done ? 1 : 1.6,
           fillColor: cat.color, fillOpacity: done ? 0.32 : 0.92, opacity: done ? 0.5 : 1,
         });
-        if (showNames) m.bindTooltip(p.z || p.n, { permanent: true, direction: 'top', offset: [0, -8], className: 'point-label' });
+        if (showNames) m.bindTooltip(titleZh(p, data.seqById.get(p.id)), { permanent: true, direction: 'top', offset: [0, -8], className: 'point-label' });
         m.on('click', () => openPoint(p, false));
         m.addTo(markerLayer);
       }
@@ -198,11 +225,9 @@ function openPoint(p: MapPoint, fly = true) {
   }
   router.replace({ path: '/map', query: { ...route.query, point: p.id } }).catch(() => {});
 }
-function nearbyTodo(p: MapPoint) {
-  const cand = data.points
-    .filter((x) => x.id !== p.id && !progress.isDone(x.id))
-    .sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
-  if (cand) { openPoint(cand); message.success(`附近未完成：${cand.z || cand.n}`); }
+function pickNearby(p: MapPoint) {
+  openPoint(p);
+  message.success(`下一个：${titleZh(p, data.seqById.get(p.id))}`);
 }
 
 function onMapClick(e: L.LeafletMouseEvent) {
@@ -323,7 +348,7 @@ watch(() => progress.state.settings, redraw, { deep: true });
       <main class="map-wrap">
         <div ref="mapEl" class="map" :class="{ 'mode-active': mode !== 'none' }" data-testid="leaflet-map" />
         <div v-if="data.loading" class="overlay-card neon-card">
-          <n-skeleton text :repeat="3" /><p>正在加载 {{ '11,000+' }} 个点位…</p>
+          <n-skeleton text :repeat="3" /><p>正在加载全部点位…{{ data.loadPct ? ` ${data.loadPct}%` : '' }}</p>
         </div>
         <div v-if="data.error" class="overlay-card neon-card error">{{ data.error }}
           <n-button type="primary" class="touch-btn" @click="data.load().then(redraw)">重试</n-button>
@@ -335,6 +360,11 @@ watch(() => progress.state.settings, redraw, { deep: true });
           <button class="touch-btn" aria-label="放大" @click="map?.zoomIn()"><Plus :size="20" /></button>
           <button class="touch-btn" aria-label="缩小" @click="map?.zoomOut()"><Minus :size="20" /></button>
           <button class="touch-btn" aria-label="回到全图" @click="map?.fitBounds(L.latLngBounds([-790, 165], [-205, 645]))"><LocateFixed :size="19" /></button>
+        </div>
+        <div class="preset-bar" role="group" aria-label="常用预设">
+          <button :class="{ on: progress.state.settings.preset === 'collect' }" @click="progress.applyPreset('collect'); redraw()">只看收藏</button>
+          <button :class="{ on: progress.state.settings.preset === 'todo' }" @click="progress.applyPreset('todo'); redraw()">只看未完成</button>
+          <button :class="{ on: progress.state.settings.preset === 'all' }" @click="progress.applyPreset('all'); redraw()">全部</button>
         </div>
         <div class="count-chip" data-testid="visible-count">
           当前视图 {{ visibleCount.toLocaleString() }} 点{{ clustered ? ' · 已聚合，放大查看' : '' }} · 已完成 {{ progress.state.completed.length }}
@@ -366,7 +396,7 @@ watch(() => progress.state.settings, redraw, { deep: true });
     <n-drawer v-model:show="detailOpen" :placement="isMobile ? 'bottom' : 'right'" :width="isMobile ? undefined : 400"
       :height="isMobile ? '68%' : undefined" :trap-focus="false" :block-scroll="false">
       <n-drawer-content :title="selected ? (CATEGORY_MAP.get(selected.k)?.nameZh || '点位详情') : '点位详情'" closable>
-        <DetailPanel v-if="selected" :point="selected" @changed="redraw" @nearby="nearbyTodo" />
+        <DetailPanel v-if="selected" :point="selected" :nearby="nearbyTodoList" @changed="redraw" @pick="pickNearby" />
       </n-drawer-content>
     </n-drawer>
 
@@ -385,9 +415,19 @@ watch(() => progress.state.settings, redraw, { deep: true });
           <n-button block size="large" class="touch-btn" @click="setMode('measure')"><template #icon><Ruler :size="18" /></template>测距</n-button>
           <h4><Star :size="17" />我的收藏（{{ favorites.length }}）</h4>
           <button v-for="p in favorites.slice(0, 30)" :key="p.id" class="fav-row" @click="toolsOpen = false; openPoint(p)">
-            {{ p.z || p.n }}<small>{{ p.az || p.a || '' }}</small>
+            {{ titleZh(p, data.seqById.get(p.id)) }}<small>{{ areaZh(p) }}</small>
           </button>
           <p v-if="!favorites.length" class="muted">在点位详情里点「收藏」后会出现在这里。</p>
+          <h4><Route :size="17" />我的路线（{{ routePoints.length }}）</h4>
+          <p v-if="!routePoints.length" class="muted">在点位详情里点「加入路线」，把要刷的点串成一条路线，按顺序一个个清。</p>
+          <div v-for="(p, i) in routePoints" :key="p.id" class="pin-row">
+            <button class="fav-row" @click="toolsOpen = false; openPoint(p)">
+              {{ i + 1 }}. {{ titleZh(p, data.seqById.get(p.id)) }}{{ progress.isDone(p.id) ? '（已完成）' : '' }}
+              <small>{{ CATEGORY_MAP.get(p.k)?.nameZh }} · {{ areaZh(p) }}</small>
+            </button>
+            <n-button quaternary type="error" class="touch-btn" aria-label="移出路线" @click="progress.toggleRoute(p.id)"><Trash2 :size="16" /></n-button>
+          </div>
+          <n-button v-if="routePoints.length" ghost class="touch-btn" @click="progress.state.route = []">清空路线</n-button>
           <h4>自定义标点（{{ progress.state.customPins.length }}）</h4>
           <div v-for="pin in progress.state.customPins" :key="pin.id" class="pin-row">
             <button class="fav-row" @click="toolsOpen = false; map?.flyTo([-pin.y, pin.x], 5)">{{ pin.name }}<small>{{ pin.note || '' }}</small></button>
@@ -437,6 +477,10 @@ watch(() => progress.state.settings, redraw, { deep: true });
 .tile-banner button { background: none; border: 0; color: #fff; min-width: 40px; min-height: 40px; cursor: pointer; }
 .zoom-btns { position: absolute; right: 14px; bottom: 64px; z-index: 1100; display: grid; gap: 8px; }
 .zoom-btns button { width: 48px; height: 48px; border-radius: 14px; border: 1px solid var(--line); background: rgba(18,7,31,.92); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 6px 18px rgba(0,0,0,.4); }
+.preset-bar { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); z-index: 1110; display: flex;
+  background: rgba(18,7,31,.9); border: 1px solid var(--line); border-radius: 99px; padding: 3px; backdrop-filter: blur(8px); }
+.preset-bar button { border: 0; background: none; color: var(--muted); min-height: 42px; padding: 0 16px; border-radius: 99px; cursor: pointer; font-size: 14px; white-space: nowrap; }
+.preset-bar button.on { background: var(--pink); color: #fff; font-weight: 800; }
 .count-chip { position: absolute; left: 12px; top: 12px; z-index: 1100; background: rgba(18,7,31,.88); border: 1px solid var(--line); color: #fff; border-radius: 99px; padding: 9px 14px; font-size: 13px; backdrop-filter: blur(8px); max-width: calc(100% - 90px); }
 .mode-chip { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 1120; background: rgba(18,7,31,.94); border: 1px solid var(--cyan); color: #fff; border-radius: 99px; padding: 6px 8px 6px 16px; display: flex; align-items: center; gap: 10px; white-space: nowrap; max-width: 94%; }
 .mode-chip button { background: var(--pink); color: #fff; border: 0; border-radius: 99px; padding: 0 16px; cursor: pointer; }
@@ -459,6 +503,7 @@ watch(() => progress.state.settings, redraw, { deep: true });
   .tile-switch button { padding: 8px; }
   .tile-switch button span { display: none; }
   .zoom-btns { bottom: 76px; right: 10px; }
-  .count-chip { font-size: 12px; }
+  .count-chip { font-size: 12px; top: 64px; }
+  .preset-bar button { padding: 0 13px; font-size: 13px; }
 }
 </style>

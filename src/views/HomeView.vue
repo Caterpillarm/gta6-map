@@ -7,6 +7,9 @@ import { Map as MapIcon, Search, ListChecks, MapPinPlus, Ruler, Download, Sun, M
 import { useDataStore } from '@/stores/data';
 import { useProgressStore } from '@/stores/progress';
 import { CATEGORIES, GROUPS, REGIONS } from '@/data/categories';
+import { titleZh, areaZh } from '@/data/zh';
+import GroupArt from '@/components/GroupArt.vue';
+import PointArt from '@/components/PointArt.vue';
 
 const router = useRouter();
 const data = useDataStore();
@@ -33,8 +36,8 @@ function onMouse(e: MouseEvent) {
   parallax.value = { x: (e.clientX / window.innerWidth - 0.5) * 18, y: (e.clientY / window.innerHeight - 0.5) * 12 };
 }
 const features = [
-  { icon: Search, title: '中英文搜索', desc: '名称、区域、分类都能搜，键盘上下选择回车定位' },
-  { icon: ListChecks, title: '收集清单', desc: '按分类看完成进度，只看未完成，本地保存无需登录' },
+  { icon: Search, title: '全中文看得懂', desc: '中文标题、中文玩法说明、中文搜索，英文原文折叠在详情里' },
+  { icon: ListChecks, title: '收集清单与路线', desc: '按分类/区域看进度，把要刷的点串成路线，下一最近顺路清' },
   { icon: MapPinPlus, title: '自定义标点', desc: '地图上点选新增自己的标记，可删可导出' },
   { icon: Ruler, title: '测距工具', desc: '多点测距，估算超跑与直升机耗时' },
   { icon: Sun, title: '昼夜底图', desc: '日间 / 夜间 / 高对比三档瓦片随时切换' },
@@ -85,7 +88,7 @@ const features = [
         <Motion :initial="{ opacity: 0, y: 26 }" :animate="{ opacity: 1, y: 0 }" :transition="{ duration: 0.7 }">
           <p class="kicker">LEONIDA · VICE CITY · 全收集互动地图</p>
           <h1 class="chrome-text">罪恶城不眠<br />收集不停</h1>
-          <p class="sub">火烈鸟、收藏卡、隐藏包裹、出众载具……全部点位一张图查清。无需登录，进度存在你自己的浏览器里，边玩主机边用手机查。</p>
+          <p class="sub">火烈鸟、收藏卡、隐藏包裹、出众载具……全部点位一张图查清，全中文说明带位置图。无需登录，进度存在你自己的浏览器里，边玩主机边用手机查。</p>
           <div class="hero-actions">
             <n-button type="primary" size="large" class="touch-btn big" @click="router.push('/map')">开始收集<ChevronRight :size="18" /></n-button>
             <n-button size="large" class="touch-btn big ghost" @click="router.push({ path: '/map', query: { panel: 'checklist' } })">
@@ -121,6 +124,7 @@ const features = [
           <Motion v-for="(g, i) in groupCards" :key="g.group" :initial="{ opacity: 0, y: 24 }"
             :while-in-view="{ opacity: 1, y: 0 }" :transition="{ duration: 0.45, delay: i * 0.04 }" :in-view-options="{ once: true }">
             <button class="cat-card neon-card" :style="{ '--accent': g.color }" @click="router.push({ path: '/map', query: { group: g.group } })">
+              <GroupArt :group="g.group" :color="g.color" />
               <span class="cat-count">{{ g.count.toLocaleString() }} 点</span>
               <strong>{{ g.group }}</strong>
               <span class="cat-sub">{{ g.cats.map((c) => c.nameZh).join(' · ') }}</span>
@@ -134,7 +138,8 @@ const features = [
         <div class="cards regions">
           <button v-for="(r, key) in REGIONS" :key="key" class="region-card neon-card"
             @click="router.push({ path: '/map', query: { region: key } })">
-            <strong>{{ r.nameZh }}</strong><span class="en">{{ r.nameEn }}</span><span>{{ r.desc }}</span>
+            <PointArt :x="r.center[0]" :y="r.center[1]" :height="92" :show-pin="false" :label="r.nameZh" />
+            <strong>{{ r.nameZh }}</strong><span>{{ r.desc }}</span>
           </button>
         </div>
       </section>
@@ -145,12 +150,12 @@ const features = [
           <template v-if="recentPoints.length">
             <p class="muted">最近完成</p>
             <button v-for="p in recentPoints" :key="p!.id" class="row-btn" @click="router.push({ path: '/map', query: { point: p!.id } })">
-              <span>{{ p!.z || p!.n }}</span><ChevronRight :size="16" />
+              <span>{{ titleZh(p!, data.seqById.get(p!.id)) }}</span><ChevronRight :size="16" />
             </button>
           </template>
           <p class="muted">推荐下一个目标</p>
           <button v-for="p in recommend" :key="p.id" class="row-btn" @click="router.push({ path: '/map', query: { point: p.id } })">
-            <span>{{ p.z || p.n }}<small>{{ p.az || p.a || '' }}</small></span><ChevronRight :size="16" />
+            <span>{{ titleZh(p, data.seqById.get(p.id)) }}<small>{{ areaZh(p) }}</small></span><ChevronRight :size="16" />
           </button>
           <p v-if="!recommend.length && !data.loading" class="muted">数据加载后这里会推荐未完成的热门收集品。</p>
         </div>
@@ -205,7 +210,7 @@ h1 { font-size: clamp(52px, 11vw, 118px); line-height: 1.02; margin: 10px 0 16px
 .sections { max-width: 1180px; margin: 0 auto; padding: 34px 20px 10px; display: grid; gap: 40px; }
 h2 { display: flex; align-items: center; gap: 10px; font-size: 24px; margin: 0 0 18px; }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; }
-.cat-card, .region-card { text-align: left; color: var(--text); padding: 18px; cursor: pointer; display: grid; gap: 6px; min-height: 112px; transition: transform .18s, border-color .18s; }
+.cat-card, .region-card { text-align: left; color: var(--text); padding: 14px; cursor: pointer; display: grid; gap: 6px; min-height: 112px; transition: transform .18s, border-color .18s; width: 100%; }
 .cat-card:hover, .region-card:hover { transform: translateY(-3px); border-color: var(--accent, var(--pink)); }
 .cat-card strong, .region-card strong { font-size: 20px; }
 .cat-count { color: var(--accent); font-weight: 800; }
