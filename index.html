@@ -11,6 +11,18 @@
   <link rel="stylesheet" crossorigin href="./assets/index-crjI6MIi.css">
 </head>
 <body>
-  <div id="app"></div>
+  <div id="app">
+    <div id="boot" style="min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#12071f;color:#f6ecff;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;text-align:center;padding:24px;box-sizing:border-box">
+      <div style="font-size:28px;font-weight:800;letter-spacing:.04em">列奥尼达全收集地图</div>
+      <div id="boot-msg" style="color:#cdb8e8;font-size:15px">正在加载地图与 11,253 个点位…</div>
+    </div>
+  </div>
+  <script>
+    setTimeout(function () {
+      var m = document.getElementById('boot-msg');
+      if (m) m.innerHTML = '加载有点慢，可能是网络问题。<br>请刷新页面重试，或换个网络再打开。';
+    }, 12000);
+  </script>
+  <noscript><p style="color:#f6ecff;background:#12071f;padding:24px;text-align:center">需要启用 JavaScript 才能使用这张互动地图。</p></noscript>
 </body>
 </html>
